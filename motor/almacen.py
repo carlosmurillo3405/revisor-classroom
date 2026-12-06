@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import time
 import datetime as dt
 from pathlib import Path
 
@@ -14,7 +15,16 @@ _lock = threading.Lock()
 def _escribir(ruta: Path, datos):
     tmp = ruta.with_suffix('.tmp')
     tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1), encoding='utf-8')
-    os.replace(tmp, ruta)
+    # En Windows no se puede reemplazar un archivo mientras otro proceso lo lee
+    # (el panel lo lee cada 3 s): se reintenta hasta 5 s antes de rendirse.
+    for intento in range(50):
+        try:
+            os.replace(tmp, ruta)
+            return
+        except PermissionError:
+            if intento == 49:
+                raise
+            time.sleep(0.1)
 
 
 def cargar() -> dict:

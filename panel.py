@@ -7,7 +7,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from motor import almacen
+from motor import almacen, recursos
 from motor.comun import leer_config, si
 from motor.reglas import C_ENLACE, C_TARDE, SIN
 
@@ -125,6 +125,8 @@ class Manejador(BaseHTTPRequestHandler):
                                    'devolver_rev': si(cfg, 'DEVOLVER_CASOS_EN_REVISION', 'SI'),
                                    'clases': cfg.get('CLASES', ''), 'actividad': cfg.get('ACTIVIDAD', ''),
                                    'max_alumnos': cfg.get('MAX_ALUMNOS', '0')}})
+        elif self.path == '/api/recursos':
+            self._json(recursos.leer())
         else:
             self.send_error(404)
 

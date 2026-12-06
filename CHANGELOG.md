@@ -1,5 +1,17 @@
 # Cambios
 
+## v1.1.0 — 2026-12-06
+
+- **Nuevo: monitor de recursos en el panel.** CPU, RAM, GPU (uso y temperatura), VRAM y el modelo de IA cargado
+  (en GPU o en CPU), actualizado cada 2 segundos. No requiere instalar nada: usa Windows, `nvidia-smi` y Ollama;
+  sin tarjeta NVIDIA muestra "sin NVIDIA".
+- **Corregido: un alumno podía quedar sin revisar** con el error `WinError 5 Acceso denegado ... revision.json`.
+  Pasaba cuando el panel leía el archivo justo en el instante en que la revisión lo guardaba; ahora se reintenta.
+  El alumno afectado se vuelve a revisar solo en la siguiente "Revisar tareas".
+- **Corregido: la revisión parecía atorada al final.** La barra se quedaba en 100 % mientras recorría actividades
+  sin nada pendiente. Ahora avanza por actividad ("actividad 46 de 58") y el registro dice "Nada pendiente ... se
+  salta" en lugar de "0 alumnos por revisar".
+
 ## v1.0.0 — 2026-12-06
 
 Primera versión.

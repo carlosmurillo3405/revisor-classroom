@@ -81,6 +81,14 @@
   .modal p { color: var(--suave); margin: 6px 0; }
   .modal .botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
   .config { font-size: 12.5px; color: var(--suave); }
+  .recursos { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; background: var(--tarjeta);
+              border: 1px solid var(--linea); border-radius: 10px; padding: 8px 14px; margin-bottom: 12px; font-size: 12.5px; }
+  .med { display: flex; align-items: center; gap: 7px; }
+  .med .et { font-weight: 600; color: var(--suave); }
+  .med .mb { width: 80px; height: 6px; background: var(--linea); border-radius: 99px; overflow: hidden; }
+  .med .mb > div { height: 100%; width: 0; background: var(--verde); transition: width .5s, background .5s; }
+  .med .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .recursos .ia { color: var(--suave); margin-left: auto; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -98,6 +106,13 @@
     <button id="bSimular" title="Recorre Classroom como si enviara, pero sin escribir nada">Simular envío</button>
     <button id="bDetener" class="peligro">Detener</button>
     <div class="progreso"><div class="barra"><div id="barra"></div></div><div class="txt" id="ptxt"></div></div>
+  </div>
+  <div class="recursos" id="recursos" title="Uso de tu PC (se actualiza cada 2 s)">
+    <div class="med"><span class="et">CPU</span><div class="mb"><div id="rbCpu"></div></div><span class="v" id="rvCpu">–</span></div>
+    <div class="med"><span class="et">RAM</span><div class="mb"><div id="rbRam"></div></div><span class="v" id="rvRam">–</span></div>
+    <div class="med"><span class="et">GPU</span><div class="mb"><div id="rbGpu"></div></div><span class="v" id="rvGpu">–</span></div>
+    <div class="med"><span class="et">VRAM</span><div class="mb"><div id="rbVram"></div></div><span class="v" id="rvVram">–</span></div>
+    <span class="ia" id="rIA"></span>
   </div>
   <div class="config" id="config"></div>
   <div class="tarjetas" id="tarjetas" style="margin-top:12px"></div>
@@ -156,8 +171,13 @@ function pintarEstado() {
   let pct = 0, txt = '';
   if (e.fase === 'revisando' || (e.fase !== 'enviando' && e.total)) {
     const tot = e.total || 0;
-    pct = tot ? Math.round(100 * (e.analizados || 0) / tot) : 0;
-    txt = `Revisión: ${e.recolectados || 0} descargados · ${e.analizados || 0} analizados de ${tot}` + (e.actividad ? ` · ${e.actividad}` : '');
+    // Mientras recorre actividades, la barra avanza por actividad (no por alumno), para que
+    // no parezca atorada cuando muchas actividades seguidas no tienen nada pendiente.
+    const recorriendo = corriendo && e.act_n && e.act_i < e.act_n;
+    pct = recorriendo ? Math.round(100 * (e.act_i - 1) / e.act_n) : (tot ? Math.round(100 * (e.analizados || 0) / tot) : 0);
+    const act = (e.actividad || '').replace(/^\d+\/\d+: /, '');
+    txt = 'Revisión: ' + (corriendo && e.act_n ? `actividad ${e.act_i} de ${e.act_n} · ` : '')
+        + `${e.recolectados || 0} descargados · ${e.analizados || 0} analizados de ${tot}` + (act && corriendo ? ` · ${act}` : '');
   }
   if (e.fase === 'enviando' || (!corriendo && e.enviados != null && e.fase !== 'revisando')) {
     const tot = e.total || 0; pct = tot ? Math.round(100 * ((e.enviados || 0) + (e.errores || 0)) / tot) : 0;
@@ -286,8 +306,35 @@ $('bEnviar').onclick = async () => {
 };
 $('bDetener').onclick = async () => { await post('/api/detener'); aviso('Detenido.'); cargar(true); };
 
+// Monitor de recursos: verde < 70 %, ámbar < 90 %, rojo >= 90 %
+function medidor(id, pct, texto) {
+  const b = $('rb' + id), v = $('rv' + id);
+  if (pct == null) { b.style.width = '0'; v.textContent = texto || 'no disponible'; return; }
+  b.style.width = Math.min(100, pct) + '%';
+  b.style.background = pct >= 90 ? 'var(--rojo)' : pct >= 70 ? '#e8a700' : 'var(--verde)';
+  v.textContent = texto;
+}
+async function recursos() {
+  if (document.hidden) return;
+  let r;
+  try { r = await (await fetch('/api/recursos')).json(); } catch { return; }
+  medidor('Cpu', r.cpu, r.cpu == null ? '' : `${r.cpu} %`);
+  medidor('Ram', r.ram && 100 * r.ram.usada / r.ram.total, r.ram ? `${r.ram.usada} / ${r.ram.total} GB` : '');
+  const g = r.gpu;
+  medidor('Gpu', g && g.uso, g ? `${g.uso ?? '?'} %` + (g.temp != null ? ` · ${g.temp} °C` : '') : 'sin NVIDIA');
+  medidor('Vram', g && g.vram_total ? 100 * g.vram_usada / g.vram_total : null,
+          g && g.vram_total ? `${g.vram_usada} / ${g.vram_total} GB` : 'sin NVIDIA');
+  if (g) $('recursos').title = `${g.nombre} · se actualiza cada 2 s`;
+  const m = r.ia.modelos[0];
+  $('rIA').textContent = !r.ia.encendida ? 'IA apagada (se enciende al revisar)'
+    : m ? `IA: ${m.nombre} · ${m.gb} GB · ${m.en_gpu === 100 ? 'en GPU' : m.en_gpu === 0 ? 'en CPU (lenta)' : m.en_gpu + ' % en GPU'}`
+    : 'IA en reposo (sin modelo cargado)';
+}
+
 cargar(true);
 setInterval(() => cargar(false), 3000);
+recursos();
+setInterval(recursos, 2000);
 </script>
 </body>
 </html>

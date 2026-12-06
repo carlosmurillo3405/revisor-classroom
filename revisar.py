@@ -96,7 +96,7 @@ def main():
     omitir_calificados = si(cfg, 'OMITIR_CALIFICADOS', 'SI')
 
     almacen.estado(fase='revisando', corriendo=True, pid=os.getpid(), recolectados=0, analizados=0, total=0,
-                   inicio=dt.datetime.now().strftime('%H:%M'), no_procesados=[], fin='')
+                   inicio=dt.datetime.now().strftime('%H:%M'), no_procesados=[], fin='', act_i=0, act_n=0)
     asegurar_ollama(ia.MODELO)
     log(f'IA local lista ({ia.MODELO}).')
     ya = {k for k, v in almacen.cargar()['alumnos'].items() if v.get('envio') in ('pendiente', 'enviado', 'no_aplica', 'guardado')}
@@ -139,7 +139,8 @@ def main():
                 actividades = actividades[:limite]
             for i, act in enumerate(actividades, 1):
                 log(f'[{i}/{len(actividades)}] {act.materia} — {act.titulo}')
-                almacen.estado(actividad=f'{i}/{len(actividades)}: {act.materia} — {act.titulo}')
+                almacen.estado(actividad=f'{i}/{len(actividades)}: {act.materia} — {act.titulo}',
+                               act_i=i, act_n=len(actividades))
                 if act.icono and act.icono != 'assignment':
                     no_proc.append(f'{act.materia} — {act.titulo}: tipo de actividad no soportado ({act.icono})')
                     continue
@@ -174,7 +175,10 @@ def main():
                     filas = filas[:max_alumnos]
                 cont_total = almacen.leer_estado().get('total', 0) + len(filas)
                 almacen.estado(total=cont_total)
-                log(f'  {len(filas)} alumnos por revisar')
+                if filas:
+                    log(f'  {len(filas)} alumnos por revisar')
+                else:
+                    log('  Nada pendiente (todos ya tienen calificación o ya se revisaron); se salta.')
                 for f in filas:
                     try:
                         panel = ui.leer_panel(pg, act, f)

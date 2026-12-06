@@ -74,7 +74,12 @@ No necesitas instalar Python: el instalador lo hace con [uv](https://docs.astral
 4. **Simular envío** (opcional) — recorre Classroom como si enviara, sin escribir nada.
 5. **Enviar todo** — pone nota y comentario privado y presiona *Enviar* (Devolver) a cada alumno.
 
-Cierra los juegos y programas pesados mientras revisa: la IA usa la tarjeta de video.
+Cierra los juegos y programas pesados mientras revisa: la IA usa la tarjeta de video. El panel muestra un
+**monitor de recursos** (CPU, RAM, GPU, VRAM y si el modelo de IA está cargado en la tarjeta de video) que se
+actualiza cada 2 segundos. Si la VRAM está en rojo o la IA aparece "en CPU", la revisión irá lenta.
+
+La barra de progreso avanza **por actividad**: muchas actividades de "Para revisar" ya tienen a todos sus alumnos
+calificados y se saltan en unos segundos ("Nada pendiente"); es normal ver varias seguidas al final.
 
 ## Configuración (`configuracion.txt`)
 
@@ -144,6 +149,7 @@ motor/extraer.py                     lectura de PDF, Office, imágenes y enlaces
 motor/ia_local.py                    conexión con Ollama (preguntas Sí/No)
 motor/reglas.py                      motor de reglas de calificación
 motor/almacen.py, motor/comun.py     almacenamiento y utilidades
+motor/recursos.py                    monitor de CPU, RAM, GPU y VRAM del panel
 reglas.md                            reglas de calificación (referencia)
 configuracion.txt                    opciones
 ```
