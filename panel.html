@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Revisor de tareas · Classroom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --fondo: #f5f6f8; --tarjeta: #ffffff; --texto: #1d2330; --suave: #6b7280; --linea: #e5e7eb;
+    --azul: #1a73e8; --azul-osc: #1558b0; --verde: #188038; --ambar: #b06000; --rojo: #c5221f; --gris: #5f6368;
+    --v100: #e6f4ea; --v80: #fef7e0; --v50: #fde7d6; --v0: #fce8e6; --vsin: #eceff1;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--fondo); color: var(--texto); }
+  header { background: var(--tarjeta); border-bottom: 1px solid var(--linea); padding: 14px 28px; display: flex;
+           align-items: center; gap: 18px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--suave); font-size: 12.5px; }
+  .estado { margin-left: auto; display: flex; align-items: center; gap: 10px; max-width: 46%; }
+  .pildora { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .p-listo { background: var(--v100); color: var(--verde); }
+  .p-trabajando { background: #e8f0fe; color: var(--azul); }
+  .p-error { background: var(--v0); color: var(--rojo); }
+  .msg { color: var(--suave); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { padding: 22px 28px 60px; max-width: 1500px; margin: 0 auto; }
+  .acciones { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--linea); background: var(--tarjeta);
+           padding: 9px 16px; cursor: pointer; color: var(--texto); }
+  button:hover:not(:disabled) { background: #f0f2f5; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primario { background: var(--azul); border-color: var(--azul); color: #fff; font-weight: 600; }
+  .primario:hover:not(:disabled) { background: var(--azul-osc); }
+  .enviar { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600; }
+  .enviar:hover:not(:disabled) { background: #136c2e; }
+  .peligro { color: var(--rojo); }
+  .progreso { flex: 1; min-width: 240px; }
+  .barra { height: 8px; background: var(--linea); border-radius: 99px; overflow: hidden; }
+  .barra > div { height: 100%; background: var(--azul); width: 0; transition: width .4s; }
+  .progreso .txt { font-size: 12px; color: var(--suave); margin-top: 4px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 14px; }
+  .tarjeta .n { font-size: 26px; font-weight: 650; }
+  .tarjeta .l { font-size: 12.5px; color: var(--suave); }
+  .t100 { border-left: 4px solid var(--verde); } .t80 { border-left: 4px solid #e8a700; }
+  .t50 { border-left: 4px solid #e8710a; } .t0 { border-left: 4px solid var(--rojo); }
+  .tsin { border-left: 4px solid var(--gris); } .trev { border-left: 4px solid #9334e6; }
+  .tenv { border-left: 4px solid var(--azul); }
+  .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  select, input[type=text] { font: inherit; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 8px; background: #fff; }
+  .caja { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--suave); font-weight: 600; padding: 9px 10px;
+       border-bottom: 1px solid var(--linea); background: #fafbfc; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  tr.grupo td { background: #f8f9fb; font-weight: 600; padding-top: 12px; }
+  tr.grupo .det { font-weight: 400; color: var(--suave); font-size: 12.5px; margin-left: 8px; }
+  tr.apagada td { opacity: .5; }
+  .nota { font-weight: 650; border-radius: 6px; padding: 4px 6px; border: 1px solid var(--linea); }
+  .n100 { background: var(--v100); } .n80 { background: var(--v80); } .n50 { background: var(--v50); }
+  .n0 { background: var(--v0); } .nSIN { background: var(--vsin); }
+  .regla { font-size: 12.5px; color: var(--suave); }
+  .coment { width: 100%; min-width: 220px; font-size: 13px; }
+  .evid { font-size: 12px; color: var(--suave); max-width: 260px; word-break: break-word; }
+  .chip { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 99px; font-weight: 600; white-space: nowrap; }
+  .c-pendiente { background: #e8f0fe; color: var(--azul); } .c-enviado { background: var(--v100); color: var(--verde); }
+  .c-guardado { background: var(--v80); color: var(--ambar); } .c-error { background: var(--v0); color: var(--rojo); }
+  .c-no_aplica { background: var(--vsin); color: var(--gris); } .c-omitido { background: var(--vsin); color: var(--gris); }
+  .c-rev { background: #f3e8fd; color: #7627bb; }
+  .motivo { font-size: 11.5px; color: #7627bb; margin-top: 3px; }
+  .vacio { padding: 40px; text-align: center; color: var(--suave); }
+  details { margin-top: 18px; background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 12px; padding: 10px 16px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details li { color: var(--suave); font-size: 13px; }
+  .aviso { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #202124; color: #fff;
+           padding: 10px 18px; border-radius: 8px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .aviso.ver { opacity: .95; }
+  .modal-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal { background: #fff; border-radius: 14px; padding: 22px 24px; max-width: 480px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .modal h2 { margin: 0 0 8px; font-size: 18px; }
+  .modal p { color: var(--suave); margin: 6px 0; }
+  .modal .botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .config { font-size: 12.5px; color: var(--suave); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Revisor de tareas · Classroom</h1>
+    <div class="sub">IA local en tu PC · nada se envía hasta que presiones “Enviar todo”</div>
+  </div>
+  <div class="estado"><span id="pildora" class="pildora p-listo">Listo</span><span id="msg" class="msg"></span></div>
+</header>
+<main>
+  <div class="acciones">
+    <button id="bRevisar" class="primario" title="Descarga y analiza las entregas de “Para revisar”. No cambia nada en Classroom.">Revisar tareas</button>
+    <button id="bEnviar" class="enviar">Enviar todo</button>
+    <button id="bSimular" title="Recorre Classroom como si enviara, pero sin escribir nada">Simular envío</button>
+    <button id="bDetener" class="peligro">Detener</button>
+    <div class="progreso"><div class="barra"><div id="barra"></div></div><div class="txt" id="ptxt"></div></div>
+  </div>
+  <div class="config" id="config"></div>
+  <div class="tarjetas" id="tarjetas" style="margin-top:12px"></div>
+  <div class="filtros">
+    <select id="fAct"><option value="">Todas las actividades</option></select>
+    <select id="fEst">
+      <option value="pendiente">Por enviar</option>
+      <option value="">Todos</option>
+      <option value="no_aplica">Sin calificación</option>
+      <option value="enviado">Enviados</option>
+      <option value="error">Con error</option>
+    </select>
+    <label><input type="checkbox" id="fRev"> Solo revisión humana</label>
+    <input type="text" id="fBus" placeholder="Buscar alumno…">
+  </div>
+  <div class="caja"><table>
+    <thead><tr><th style="width:34px" title="Incluir en el envío">✓</th><th>Alumno</th><th>Calificación</th><th>Regla</th>
+      <th>Comentario privado</th><th>Entrega</th><th>Estado</th></tr></thead>
+    <tbody id="cuerpo"></tbody>
+  </table><div id="vacio" class="vacio" style="display:none"></div></div>
+  <details id="noProc" style="display:none"><summary>No procesados (revísalos a mano)</summary><ul id="noProcLista"></ul></details>
+</main>
+<div class="modal-fondo" id="modal"><div class="modal">
+  <h2 id="mTit"></h2><div id="mTxt"></div>
+  <div class="botones"><button id="mNo">Cancelar</button><button id="mSi" class="enviar">Enviar</button></div>
+</div></div>
+<div class="aviso" id="aviso"></div>
+<script>
+const NOTAS = ['100','80','50','0','SIN CALIFICACIÓN'];
+let datos = {alumnos: [], estado: {}, config: {}}, firma = '';
+const $ = id => document.getElementById(id);
+const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function aviso(t) { const a = $('aviso'); a.textContent = t; a.classList.add('ver'); setTimeout(() => a.classList.remove('ver'), 2600); }
+async function post(url, cuerpo) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo || {})});
+  return r.json();
+}
+function preguntar(tit, html, txtSi) {
+  return new Promise(res => {
+    $('mTit').textContent = tit; $('mTxt').innerHTML = html; $('mSi').textContent = txtSi || 'Enviar';
+    $('modal').style.display = 'flex';
+    $('mSi').onclick = () => { $('modal').style.display = 'none'; res(true); };
+    $('mNo').onclick = () => { $('modal').style.display = 'none'; res(false); };
+  });
+}
+const porEnviar = () => datos.alumnos.filter(a => a.envio === 'pendiente' && a.incluir && a.calificacion !== 'SIN CALIFICACIÓN');
+
+function pintarEstado() {
+  const e = datos.estado, corriendo = !!e.corriendo;
+  const p = $('pildora');
+  if (corriendo) { p.className = 'pildora p-trabajando'; p.textContent = e.fase === 'enviando' ? 'Enviando…' : 'Revisando…'; }
+  else if (e.fase === 'error') { p.className = 'pildora p-error'; p.textContent = 'Error'; }
+  else { p.className = 'pildora p-listo'; p.textContent = 'Listo'; }
+  $('msg').textContent = e.mensaje || ''; $('msg').title = e.mensaje || '';
+  let pct = 0, txt = '';
+  if (e.fase === 'revisando' || (e.fase !== 'enviando' && e.total)) {
+    const tot = e.total || 0;
+    pct = tot ? Math.round(100 * (e.analizados || 0) / tot) : 0;
+    txt = `Revisión: ${e.recolectados || 0} descargados · ${e.analizados || 0} analizados de ${tot}` + (e.actividad ? ` · ${e.actividad}` : '');
+  }
+  if (e.fase === 'enviando' || (!corriendo && e.enviados != null && e.fase !== 'revisando')) {
+    const tot = e.total || 0; pct = tot ? Math.round(100 * ((e.enviados || 0) + (e.errores || 0)) / tot) : 0;
+    txt = `Envío: ${e.enviados || 0} de ${tot}` + (e.errores ? ` · ${e.errores} con error` : '');
+  }
+  if (!corriendo && e.fin) txt += ` · terminó ${e.fin}`;
+  $('barra').style.width = pct + '%'; $('ptxt').textContent = txt;
+  const n = porEnviar().length;
+  $('bRevisar').disabled = corriendo; $('bSimular').disabled = corriendo || !n;
+  $('bEnviar').disabled = corriendo || !n; $('bEnviar').textContent = `Enviar todo (${n})`;
+  $('bDetener').disabled = !corriendo;
+  const c = datos.config;
+  $('config').textContent = `Al enviar: ${c.devolver ? 'se pone la nota, el comentario y se presiona “Enviar” en Classroom' : 'solo se guarda la nota y el comentario (DEVOLVER=NO)'}`
+    + (c.devolver && !c.devolver_rev ? ' · los de revisión humana solo se guardan' : '')
+    + (c.clases ? ` · clases: ${c.clases}` : '') + (c.actividad ? ` · actividad: ${c.actividad}` : '')
+    + (c.max_alumnos && c.max_alumnos !== '0' ? ` · máx. ${c.max_alumnos} alumnos por actividad (prueba)` : '');
+  const np = e.no_procesados || [];
+  $('noProc').style.display = np.length ? '' : 'none';
+  $('noProcLista').innerHTML = np.map(x => `<li>${esc(x)}</li>`).join('');
+}
+
+function pintarTarjetas() {
+  const pend = datos.alumnos.filter(a => a.envio === 'pendiente' || a.envio === 'no_aplica' || a.envio === 'error');
+  const cuenta = n => pend.filter(a => a.calificacion === n).length;
+  const t = [
+    ['t100', cuenta('100'), 'Con 100'], ['t80', cuenta('80'), 'Con 80'], ['t50', cuenta('50'), 'Con 50'],
+    ['t0', cuenta('0'), 'Con 0'], ['tsin', cuenta('SIN CALIFICACIÓN'), 'Sin calificación'],
+    ['trev', pend.filter(a => a.revision).length, 'Revisión humana'],
+    ['tenv', datos.alumnos.filter(a => a.envio === 'enviado' || a.envio === 'guardado').length, 'Ya enviados'],
+  ];
+  $('tarjetas').innerHTML = t.map(([c, n, l]) => `<div class="tarjeta ${c}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function pintarFiltros() {
+  const sel = $('fAct'), actual = sel.value;
+  const acts = [...new Set(datos.alumnos.map(a => `${a.materia} — ${a.actividad}`))].sort();
+  sel.innerHTML = '<option value="">Todas las actividades</option>' + acts.map(a => `<option ${a === actual ? 'selected' : ''}>${esc(a)}</option>`).join('');
+}
+
+const ETQ = {pendiente: 'Por enviar', enviado: 'Enviado', guardado: 'Guardado (sin devolver)', error: 'Error',
+             no_aplica: 'Sin calificación', omitido: 'Omitido'};
+
+function pintarTabla() {
+  const fa = $('fAct').value, fe = $('fEst').value, fr = $('fRev').checked, fb = $('fBus').value.trim().toLowerCase();
+  let filas = datos.alumnos.filter(a =>
+    (!fa || `${a.materia} — ${a.actividad}` === fa) && (!fe || a.envio === fe) && (!fr || a.revision) &&
+    (!fb || a.alumno.toLowerCase().includes(fb)));
+  filas.sort((a, b) => (a.materia + a.actividad).localeCompare(b.materia + b.actividad) || a.alumno.localeCompare(b.alumno));
+  let html = '', grupo = '';
+  for (const a of filas) {
+    const g = `${a.materia} — ${a.actividad}`;
+    if (g !== grupo) {
+      grupo = g;
+      const del = filas.filter(x => `${x.materia} — ${x.actividad}` === g);
+      html += `<tr class="grupo"><td colspan="7">${esc(g)}<span class="det">${del.length} alumnos</span></td></tr>`;
+    }
+    const enviado = a.envio === 'enviado' || a.envio === 'guardado';
+    const cls = (a.calificacion === 'SIN CALIFICACIÓN') ? 'nSIN' : 'n' + a.calificacion;
+    const sel = `<select class="nota ${cls}" data-k="${esc(a.clave)}" data-campo="calificacion" ${enviado ? 'disabled' : ''}>` +
+      NOTAS.map(n => `<option value="${n}" ${n === a.calificacion ? 'selected' : ''}>${n === 'SIN CALIFICACIÓN' ? 'Sin calif.' : n}</option>`).join('') + '</select>';
+    const com = `<input type="text" class="coment" data-k="${esc(a.clave)}" data-campo="comentario" value="${esc(a.comentario)}" placeholder="(sin comentario)" ${enviado ? 'disabled' : ''}>`;
+    const inc = `<input type="checkbox" data-k="${esc(a.clave)}" data-campo="incluir" ${a.incluir ? 'checked' : ''} ${enviado || a.calificacion === 'SIN CALIFICACIÓN' ? 'disabled' : ''}>`;
+    const rev = a.revision ? `<div class="motivo">⚑ Revisión humana${a.motivo ? ': ' + esc(a.motivo) : ''}</div>` : '';
+    const ca = a.comentario_alumno ? `<div class="evid">💬 ${esc(a.comentario_alumno.slice(0, 160))}</div>` : '';
+    const det = a.detalle_envio ? `<div class="evid">${esc(a.detalle_envio)}</div>` : '';
+    html += `<tr class="${a.incluir || enviado ? '' : 'apagada'}">
+      <td>${inc}</td>
+      <td><div>${esc(a.alumno)}</div><div class="evid">${esc(a.estado_classroom)}</div></td>
+      <td>${sel}${a.editado ? '<div class="evid">editado por ti</div>' : ''}</td>
+      <td class="regla">${esc(a.regla)}${rev}</td>
+      <td>${com}${ca}</td>
+      <td class="evid">${esc(a.evidencia)}<br>${esc((a.archivos || '').slice(0, 140))}</td>
+      <td><span class="chip c-${a.envio}">${ETQ[a.envio] || a.envio}</span>${det}</td></tr>`;
+  }
+  $('cuerpo').innerHTML = html;
+  const v = $('vacio');
+  if (!filas.length) {
+    v.style.display = '';
+    v.textContent = datos.alumnos.length ? 'No hay alumnos con este filtro.' : 'Todavía no hay nada revisado. Presiona “Revisar tareas”.';
+  } else v.style.display = 'none';
+}
+
+function pintar(forzar) {
+  pintarEstado(); pintarTarjetas();
+  const activo = document.activeElement;
+  if (!forzar && activo && activo.closest && activo.closest('#cuerpo')) return;  // no interrumpir mientras editas
+  pintarFiltros(); pintarTabla();
+}
+
+async function cargar(forzar) {
+  try {
+    const r = await fetch('/api/datos'); const d = await r.json();
+    const nueva = JSON.stringify([d.alumnos.length, d.alumnos.map(a => a.clave + a.envio + a.calificacion + a.incluir + a.comentario).join('|')]);
+    const cambioTabla = nueva !== firma; firma = nueva; datos = d;
+    if (cambioTabla || forzar) pintar(forzar); else { pintarEstado(); pintarTarjetas(); }
+  } catch (e) { $('msg').textContent = 'No hay conexión con el revisor (¿cerraste la ventana negra?)'; }
+}
+
+$('cuerpo').addEventListener('change', async ev => {
+  const el = ev.target, k = el.dataset.k, campo = el.dataset.campo;
+  if (!k) return;
+  const val = el.type === 'checkbox' ? el.checked : el.value;
+  const r = await post('/api/editar', {clave: k, [campo]: val});
+  aviso(r.msg); el.blur(); await cargar(true);
+});
+['fAct', 'fEst', 'fRev'].forEach(id => $(id).addEventListener('change', () => pintar(true)));
+$('fBus').addEventListener('input', () => pintarTabla());
+
+$('bRevisar').onclick = async () => {
+  const r = await post('/api/revisar'); aviso(r.ok ? 'Revisión iniciada: trabaja en segundo plano.' : r.msg); cargar(true);
+};
+$('bSimular').onclick = async () => {
+  const r = await post('/api/enviar', {simular: true}); aviso(r.ok ? 'Simulación iniciada (no se escribe nada).' : r.msg); cargar(true);
+};
+$('bEnviar').onclick = async () => {
+  const p = porEnviar(), c = (n) => p.filter(a => a.calificacion === n).length;
+  const acts = new Set(p.map(a => a.materia + a.actividad)).size;
+  const conCom = p.filter(a => a.comentario).length, rev = p.filter(a => a.revision).length;
+  const ok = await preguntar(`Enviar ${p.length} calificaciones`,
+    `<p>${acts} actividades · 100: <b>${c('100')}</b> · 80: <b>${c('80')}</b> · 50: <b>${c('50')}</b> · 0: <b>${c('0')}</b></p>
+     <p>${conCom} llevan comentario privado.${rev ? ` ${rev} están marcadas para revisión humana.` : ''}</p>
+     <p>${datos.config.devolver ? 'Se presionará <b>Enviar</b> en Classroom: los alumnos recibirán su calificación.' : 'Solo se guardarán (DEVOLVER=NO).'}</p>
+     <p>El revisor trabaja en segundo plano; puedes seguir el avance aquí.</p>`, 'Enviar todo');
+  if (!ok) return;
+  const r = await post('/api/enviar', {}); aviso(r.ok ? 'Envío iniciado.' : r.msg); cargar(true);
+};
+$('bDetener').onclick = async () => { await post('/api/detener'); aviso('Detenido.'); cargar(true); };
+
+cargar(true);
+setInterval(() => cargar(false), 3000);
+</script>
+</body>
+</html>

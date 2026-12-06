@@ -1,0 +1,31 @@
+# Clases a revisar separadas por coma (parte del nombre basta). Vacío = todas las de "Para revisar".
+CLASES=
+
+# Solo actividades cuyo título contenga este texto. Vacío = todas.
+ACTIVIDAD=
+
+# Máximo de actividades por revisión. 0 = sin límite.
+MAX_ACTIVIDADES=0
+
+# Máximo de alumnos por actividad (para pruebas). 0 = todos.
+MAX_ALUMNOS=0
+
+# SI = los alumnos que ya tienen calificación se saltan (no se revisan ni se tocan).
+OMITIR_CALIFICADOS=SI
+
+# Al presionar "Enviar todo" en el panel:
+# SI = pone la nota, el comentario y presiona "Enviar" (Devolver). NO = solo guarda nota y comentario.
+DEVOLVER=SI
+
+# SI = también devuelve los casos marcados para revisión humana. NO = esos solo se guardan.
+DEVOLVER_CASOS_EN_REVISION=SI
+
+# Modelo de IA local (Ollama). qwen3-vl:8b-instruct contesta directo (más rápido).
+MODELO_LOCAL=qwen3-vl:8b-instruct
+
+# SI = la IA usa solo el procesador: no le quita rendimiento a tus juegos, pero es MUY lenta (~3 min por alumno).
+# NO = usa la tarjeta de video (rápida); cierra los juegos mientras revisa.
+IA_SOLO_CPU=NO
+
+# SI = el navegador del revisor trabaja oculto (no abre ventanas). Si Classroom fallara así, pon NO.
+NAVEGADOR_OCULTO=SI

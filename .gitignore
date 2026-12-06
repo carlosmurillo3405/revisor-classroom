@@ -1,0 +1,17 @@
+# Datos personales y de alumnos: NUNCA subir
+perfil_navegador/
+revision.json
+estado.json
+*.tmp
+resultados/
+
+# Entorno y caché
+.venv/
+__pycache__/
+*.pyc
+
+# Versiones anteriores y herramientas de desarrollo locales
+version_gemini/
+version_anterior/
+motor/explorar*.py
+dev/
