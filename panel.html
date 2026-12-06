@@ -142,6 +142,9 @@
 <div class="aviso" id="aviso"></div>
 <script>
 const NOTAS = ['100','80','50','0','SIN CALIFICACIÓN'];
+// segundos medidos para estimar el envío
+// (prueba real: 10 alumnos en 16 s = ~13 s por actividad + ~0.4 s por nota; antes ~10 s por alumno)
+const T_ACTIVIDAD = 13, T_NOTA = 0.4, T_COMENTARIO = 10, T_ANTES = 10;
 let datos = {alumnos: [], estado: {}, config: {}}, firma = '';
 const $ = id => document.getElementById(id);
 const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -180,8 +183,11 @@ function pintarEstado() {
         + `${e.recolectados || 0} descargados · ${e.analizados || 0} analizados de ${tot}` + (act && corriendo ? ` · ${act}` : '');
   }
   if (e.fase === 'enviando' || (!corriendo && e.enviados != null && e.fase !== 'revisando')) {
-    const tot = e.total || 0; pct = tot ? Math.round(100 * ((e.enviados || 0) + (e.errores || 0)) / tot) : 0;
-    txt = `Envío: ${e.enviados || 0} de ${tot}` + (e.errores ? ` · ${e.errores} con error` : '');
+    const tot = e.total || 0, listos = (e.enviados || 0) + (e.errores || 0) + (e.omitidos || 0);
+    pct = tot ? Math.round(100 * listos / tot) : 0;
+    txt = `Envío: ${e.enviados || 0} de ${tot}` + (e.errores ? ` · ${e.errores} con error` : '')
+        + (e.omitidos ? ` · ${e.omitidos} omitidos` : '')
+        + (corriendo && e.act_n ? ` · actividad ${e.act_i} de ${e.act_n}: ${e.actividad || ''}` : '');
   }
   if (!corriendo && e.fin) txt += ` · terminó ${e.fin}`;
   $('barra').style.width = pct + '%'; $('ptxt').textContent = txt;
@@ -296,9 +302,16 @@ $('bEnviar').onclick = async () => {
   const p = porEnviar(), c = (n) => p.filter(a => a.calificacion === n).length;
   const acts = new Set(p.map(a => a.materia + a.actividad)).size;
   const conCom = p.filter(a => a.comentario).length, rev = p.filter(a => a.revision).length;
+  // Plan de envío: tiempos medidos en Classroom (por actividad: abrir lista, devolver y verificar;
+  // por nota escrita en la lista; por comentario, que obliga a abrir al alumno). Antes: ~10 s por alumno.
+  const seg = acts * T_ACTIVIDAD + p.length * T_NOTA + conCom * T_COMENTARIO;
+  const min = s => s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.round(s / 60)} min`;
   const ok = await preguntar(`Enviar ${p.length} calificaciones`,
     `<p>${acts} actividades · 100: <b>${c('100')}</b> · 80: <b>${c('80')}</b> · 50: <b>${c('50')}</b> · 0: <b>${c('0')}</b></p>
-     <p>${conCom} llevan comentario privado.${rev ? ` ${rev} están marcadas para revisión humana.` : ''}</p>
+     <p><b>Plan (en bloque):</b> en cada actividad se escriben todas las notas seguidas en la lista y se devuelve a
+        todos con un solo clic. Solo ${conCom ? `los <b>${conCom}</b> que llevan comentario privado se abren uno por uno`
+        : 'ningún alumno necesita abrirse (no hay comentarios)'}.</p>
+     <p>Tiempo estimado: <b>~${min(seg)}</b> (uno por uno serían ~${min(p.length * T_ANTES)}).${rev ? ` ${rev} ${rev === 1 ? 'está marcada' : 'están marcadas'} para revisión humana.` : ''}</p>
      <p>${datos.config.devolver ? 'Se presionará <b>Enviar</b> en Classroom: los alumnos recibirán su calificación.' : 'Solo se guardarán (DEVOLVER=NO).'}</p>
      <p>El revisor trabaja en segundo plano; puedes seguir el avance aquí.</p>`, 'Enviar todo');
   if (!ok) return;

@@ -1,5 +1,23 @@
 # Cambios
 
+## v1.2.0 — 2026-12-06
+
+- **Envío en bloque por actividad** (antes era alumno por alumno, ~10 s cada uno). En cada actividad:
+  1. se abre la lista una sola vez y se escriben todas las notas seguidas, sin abrir a cada alumno;
+  2. solo quienes llevan comentario privado (80, 50, 0) se abren uno por uno para publicarlo;
+  3. se marcan las casillas de todos los listos, se comprueba que la selección sea **exacta** (mismos alumnos y
+     "Devolver trabajo a N alumnos") y se presiona *Enviar* una sola vez;
+  4. se vuelve a leer la lista y se confirma que cada alumno quedó con su nota y sin "Borrador".
+  Medido en Classroom: 10 alumnos con 100 en 16 s. Si cambia la nota de alguien fuera del envío, esa actividad
+  se detiene sin devolver nada.
+- **Plan de envío** en la ventana de confirmación: cuántos van en bloque, cuántos se abren por comentario y el
+  tiempo estimado (con tiempos medidos) frente al método anterior.
+- La simulación ahora también prueba la selección de casillas de cada actividad (sin presionar nada).
+- Nueva opción para pruebas: `enviar.py "--solo=Materia Actividad"` envía una sola actividad.
+- El avance del envío muestra la actividad actual y los alumnos omitidos.
+- Corregido: al desmarcar más de 2 casillas a la vez el envío podía trabarse.
+- `reglas.md` actualizado: devolver en bloque por actividad, solo con selección verificada.
+
 ## v1.1.0 — 2026-12-06
 
 - **Nuevo: monitor de recursos en el panel.** CPU, RAM, GPU (uso y temperatura), VRAM y el modelo de IA cargado

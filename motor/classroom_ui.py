@@ -228,20 +228,104 @@ def publicar_comentario(pg, texto: str) -> bool:
     return False
 
 
+FILAS_JS = r"""() => [...document.querySelectorAll('tr')].filter(r => r.querySelector('a[href*="/student/"]')).map(r => {
+  const m = r.querySelector('a[href*="/student/"]').getAttribute('href').match(/\/student\/([\w-]+)$/);
+  const b = [...r.querySelectorAll('[aria-label]')].map(x => x.getAttribute('aria-label') || '').find(l => /calificación de/.test(l)) || '';
+  const cb = r.querySelector('input[type=checkbox]');
+  const lineas = r.innerText.split('\n').map(s => s.trim());
+  return [m ? m[1] : '', b, lineas.some(l => /^Borrador\b/.test(l)), !!(cb && cb.checked)];
+})"""
+
+
+def leer_filas(pg) -> dict:
+    """Estado de cada alumno en la lista ya abierta: {sid: {'nota', 'borrador', 'marcada'}}.
+    Una nota en borrador dice "Borrador"; una devuelta ya no."""
+    out = {}
+    for sid, aria, borrador, marcada in pg.evaluate(FILAS_JS):
+        if sid and sid not in out:
+            m = re.match(r'^([\d.,]+) Editar calificación', aria)
+            out[sid] = {'nota': m.group(1) if m else '', 'borrador': borrador, 'marcada': marcada}
+    return out
+
+
+def poner_notas(pg, pares: list) -> dict:
+    """Escribe varias notas seguidas en la lista abierta (sin abrir a cada alumno) y luego las verifica todas.
+    pares = [(Fila, '100'), ...]. Devuelve {sid: True/False}.
+    Si cambia la nota de alguien que NO estaba en la lista, se detiene con error (no se devuelve nada)."""
+    if not pares:
+        return {}
+    antes = leer_filas(pg)
+    objetivo = {f.sid: v for f, v in pares}
+    for f, valor in pares:
+        tr = _fila_tr(pg, f.sid)
+        tr.locator('[aria-label*="calificación de"]').first.click(force=True, timeout=10000)
+        campo = pg.locator('input[aria-label="Modificar nota"]:focus').first
+        try:
+            campo.wait_for(timeout=2000)
+        except Exception:
+            campo = tr.locator('input[aria-label="Modificar nota"]').first
+        campo.fill(valor)
+        campo.press('Enter')
+        pg.wait_for_timeout(200)
+    resultado, ahora = {}, antes
+    for _ in range(40):
+        ahora = leer_filas(pg)
+        resultado = {sid: ahora.get(sid, {}).get('nota') == v for sid, v in objetivo.items()}
+        if all(resultado.values()):
+            break
+        pg.wait_for_timeout(500)
+    ajenos = [sid for sid, d in ahora.items() if sid not in objetivo and d['nota'] != antes.get(sid, {}).get('nota')]
+    if ajenos:
+        raise RuntimeError(f'cambió la nota de {len(ajenos)} alumno(s) fuera del envío ({", ".join(ajenos)}); '
+                           'no se devolvió nada en esta actividad, revísala en Classroom')
+    for f, v in pares:   # segundo intento, uno por uno, de las que no quedaron
+        if not resultado.get(f.sid):
+            try:
+                resultado[f.sid] = poner_nota(pg, f, v)
+            except Exception:
+                resultado[f.sid] = False
+    return resultado
+
+
+def _desmarcar_todo(pg):
+    for _ in range(200):
+        marcadas = pg.locator('tr input[type=checkbox]:checked')
+        if marcadas.count() == 0:
+            return
+        marcadas.first.click(force=True)
+        pg.wait_for_timeout(80)
+
+
+def _seleccionar(pg, sids: list) -> str:
+    """Marca SOLO estas casillas y comprueba que la selección sea exacta. Devuelve la etiqueta del botón."""
+    _desmarcar_todo(pg)
+    for sid in sids:
+        _fila_tr(pg, sid).locator('input[type=checkbox]').first.click(force=True)
+    pg.wait_for_timeout(600)
+    marcadas = {sid for sid, d in leer_filas(pg).items() if d['marcada']}
+    etiqueta = (pg.locator('button[aria-label^="Devolver trabajo a"]').first.get_attribute('aria-label') or '').strip()
+    n = len(set(sids))
+    if marcadas != set(sids) or not re.match(rf'^Devolver trabajo a {n} alumnos?( seleccionados?)?$', etiqueta):
+        _desmarcar_todo(pg)
+        raise RuntimeError(f'Selección inesperada: {len(marcadas)} casillas marcadas de {n}, botón "{etiqueta}"')
+    return etiqueta
+
+
+def probar_seleccion(pg, sids: list) -> str:
+    """Simulación: marca las casillas, lee el botón y las desmarca. No escribe nada."""
+    etiqueta = _seleccionar(pg, sids)
+    _desmarcar_todo(pg)
+    return etiqueta
+
+
 def devolver(pg, f: Fila) -> bool:
-    """Marca SOLO la casilla de este alumno y presiona Enviar (Devolver). Confirma el cuadro si aparece."""
-    # desmarcar cualquier casilla marcada
-    for cb in pg.locator('tr input[type=checkbox]:checked').all():
-        cb.click(force=True)
-    tr = _fila_tr(pg, f.sid)
-    tr.locator('input[type=checkbox]').first.click(force=True)
-    pg.wait_for_timeout(700)
+    return devolver_lote(pg, [f.sid])
+
+
+def devolver_lote(pg, sids: list) -> bool:
+    """Marca SOLO las casillas de estos alumnos (verificando la selección) y presiona Enviar (Devolver) una vez."""
+    _seleccionar(pg, sids)
     boton = pg.locator('button[aria-label^="Devolver trabajo a"]').first
-    etiqueta = boton.get_attribute('aria-label') or ''
-    if not re.match(r'^Devolver trabajo a 1 alumnos?( seleccionados?)?$', etiqueta.strip()):
-        for cb in pg.locator('tr input[type=checkbox]:checked').all():
-            cb.click(force=True)
-        raise RuntimeError(f'Selección inesperada antes de devolver: "{etiqueta}"')
     boton.click(timeout=10000)
     dialogo = pg.locator('[role=dialog],[role=alertdialog]').last
     try:

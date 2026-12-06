@@ -26,7 +26,7 @@ No puedes:
 - crear publicaciones;
 - enviar mensajes no autorizados;
 - devolver trabajos SIN CALIFICACIÓN;
-- usar “Devolver” con varios alumnos seleccionados a la vez;
+- usar “Devolver” con varios alumnos seleccionados sin antes comprobar que la selección sea exactamente la de los alumnos listos de esa actividad;
 - inventar información.
 
 # CRITERIO CENTRAL
@@ -67,7 +67,7 @@ Para cada actividad:
 3. Para cada alumno, revisa estado, archivos, enlaces y comentarios.
 4. Abre únicamente el contenido necesario para determinar si hay título y texto relacionados.
 5. Aplica la primera regla correspondiente según el orden de prioridad.
-6. Escribe y guarda la calificación, publica el comentario autorizado como comentario privado y presiona “Devolver” solo para ese alumno.
+6. Escribe y guarda la calificación y publica el comentario autorizado como comentario privado. Al terminar la actividad, marca a todos los alumnos listos, comprueba que la selección sea exacta y presiona “Devolver” una sola vez.
 7. Añade al CSV únicamente los casos con 0, 50, 80 o SIN CALIFICACIÓN.
 8. Continúa inmediatamente con el siguiente alumno.
 9. No generes explicaciones intermedias.
@@ -245,8 +245,8 @@ Valores breves:
 - No repitas estas reglas.
 - Si una acción falla, inténtala una vez más. Si vuelve a fallar, registra el caso para revisión y continúa cuando sea seguro.
 - Mantén el mismo orden de alumnos.
-- Guarda la calificación, publica el comentario y devuelve antes de avanzar.
-- Devuelve alumno por alumno; nunca uses “Devolver” con varios seleccionados.
+- Guarda la calificación y publica el comentario antes de avanzar al siguiente alumno.
+- Devuelve en bloque por actividad, solo a los alumnos con nota (y comentario, si lleva) ya guardados; antes de presionar “Devolver”, comprueba que estén marcados exactamente ellos.
 
 # CONTROL FINAL
 

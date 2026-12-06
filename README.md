@@ -23,8 +23,8 @@ La IA corre **en tu propia computadora** con [Ollama](https://ollama.com) y el m
  │ tabla        │           │ SIN CALIFICACIÓN.                              │
  │ editable     │           └───────────────────────────────────────────────┘
  │              │           Fase 2 — Enviar (solo cuando presionas el botón)
- │ Enviar todo  │ ───────▶  nota + comentario privado + "Enviar" (Devolver),
- └──────────────┘           alumno por alumno.
+ │ Enviar todo  │ ───────▶  EN BLOQUE por actividad: todas las notas seguidas,
+ └──────────────┘           comentarios solo a quien lleva, y un solo "Enviar".
 ```
 
 - **La IA solo contesta Sí/No** (¿está vacío?, ¿solo portada?, ¿corresponde a la actividad?, ¿tiene título?,
@@ -72,7 +72,17 @@ No necesitas instalar Python: el instalador lo hace con [uv](https://docs.astral
 3. Revisa el resumen y la tabla: puedes **cambiar una nota**, **editar el comentario** o **quitar la palomita**
    para no enviar a un alumno. Los casos de *revisión humana* y *sin calificación* aparecen marcados.
 4. **Simular envío** (opcional) — recorre Classroom como si enviara, sin escribir nada.
-5. **Enviar todo** — pone nota y comentario privado y presiona *Enviar* (Devolver) a cada alumno.
+5. **Enviar todo** — envía **en bloque por actividad** (Classroom solo permite devolver dentro de una misma
+   actividad):
+   1. abre la lista de la actividad una vez y escribe todas las notas seguidas, sin abrir a cada alumno;
+   2. abre uno por uno **solo** a quienes llevan comentario privado (80, 50 y 0) para publicarlo;
+   3. marca las casillas de todos los listos, comprueba que la selección sea exacta ("Devolver trabajo a N
+      alumnos") y presiona *Enviar* una sola vez;
+   4. vuelve a leer la lista y confirma que cada alumno quedó con su nota y ya no dice "Borrador".
+
+   Medido: 10 alumnos con 100 en 16 s (antes, ~10 s por alumno). La ventana de confirmación muestra el plan y el
+   tiempo estimado. Si algo falla con un alumno, ese alumno no se devuelve y queda *con error*; los demás siguen.
+   Para probar con una sola actividad: `.venv\Scripts\python.exe enviar.py "--solo=Precálculo Tarea 9"`.
 
 Cierra los juegos y programas pesados mientras revisa: la IA usa la tarjeta de video. El panel muestra un
 **monitor de recursos** (CPU, RAM, GPU, VRAM y si el modelo de IA está cargado en la tarjeta de video) que se
